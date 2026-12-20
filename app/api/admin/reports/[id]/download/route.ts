@@ -1,0 +1,4 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/db/prisma";
+import { requireAdminPermission } from "@/lib/admin/authorization";
+export async function GET(_request: NextRequest, context: {params:Promise<{id:string}>}) { try { await requireAdminPermission("reports.export"); const {id}=await context.params; const job=await prisma.reportJob.findUnique({where:{id}}); if(!job) return NextResponse.json({success:false,error:{message:"Report not found"}}, {status:404}); if(job.status!=="COMPLETED"||!job.privateKey) return NextResponse.json({success:false,error:{message:"Report is not available for download"}}, {status:409}); return NextResponse.json({success:true,data:{id,format:job.format,privateKey:job.privateKey,completedAt:job.completedAt}}); } catch(e){const s=(e as { status?: number }).status??500; return NextResponse.json({success:false,error:{message:(e as Error).message}}, {status:s});}}
