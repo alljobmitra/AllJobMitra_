@@ -5,6 +5,7 @@ import { ChevronDown, Menu, X } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { BrandLogo } from "@/components/layout/BrandLogo";
+import { LocationSearchControl } from "@/components/layout/LocationSearchControl";
 import { imageAssets } from "@/config/image-assets";
 
 const primaryLinks = [
@@ -64,7 +65,7 @@ function ActiveNavigationLinks({
 function DesktopNavigation() {
   const pathname = usePathname();
   const linkClass = (href: string) =>
-    `rounded-lg px-2 py-2.5 text-[12px] font-semibold transition hover:bg-[var(--lavender)] hover:text-[var(--primary)] ${
+    `rounded-lg px-2 py-2.5 text-[12px] font-semibold whitespace-nowrap transition hover:bg-[var(--lavender)] hover:text-[var(--primary)] ${
       pathname === href || pathname.startsWith(`${href}/`)
         ? "bg-[var(--lavender)] text-[var(--primary)]"
         : "text-[var(--dark-navy)]"
@@ -138,14 +139,31 @@ function DesktopNavigation() {
           </Link>
         </div>
       </details>
-      {primaryLinks
-        .slice(3)
-        .filter(([label]) => label !== "Services" && label !== "Jobs")
-        .map(([label, href]) => (
-          <Link key={href} href={href} className={linkClass(href)}>
-            {label}
-          </Link>
-        ))}
+      <Link href="/customer/requirements" className={linkClass("/customer/requirements")}>
+        Post Requirement
+      </Link>
+      <Link href="/about" className={linkClass("/about")}>
+        About
+      </Link>
+      <Link href="/contact" className={linkClass("/contact")}>
+        Contact
+      </Link>
+      <details className="group relative">
+        <summary className={`${linkClass("/how-it-works")} flex list-none items-center gap-1 [&::-webkit-details-marker]:hidden`}>
+          More <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <div className="absolute top-full right-0 z-50 mt-2 w-56 rounded-xl border border-[var(--border)] bg-white p-2 shadow-[0_14px_36px_rgba(24,28,63,.12)]">
+          {primaryLinks.slice(4, 7).map(([label, href]) => (
+            <Link
+              key={href}
+              href={href}
+              className="block rounded-lg px-3 py-2 text-sm text-[var(--dark-navy)] hover:bg-[var(--lavender)]"
+            >
+              {label}
+            </Link>
+          ))}
+        </div>
+      </details>
     </div>
   );
 }
@@ -161,25 +179,29 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-white">
-      <nav className="mx-auto flex h-[72px] max-w-[1280px] items-center px-5 lg:px-6" aria-label="Primary navigation">
+      <nav className="mx-auto flex min-h-16 max-w-[1440px] items-center gap-2 px-4 sm:min-h-[68px] sm:px-6 xl:gap-3 xl:px-8" aria-label="Primary navigation">
         <BrandLogo />
 
-        <div className="hidden flex-1 items-center justify-center gap-0.5 xl:flex">
-          <Suspense fallback={<NavigationLinks links={primaryLinks} pathname="" variant="desktop" />}>
+        <div className="hidden min-w-0 flex-1 items-center justify-center xl:flex">
+          <Suspense fallback={<div className="h-10" aria-hidden="true" />}>
             <DesktopNavigation />
           </Suspense>
         </div>
 
-        <div className="ml-auto hidden items-center gap-2 xl:flex">
+        <div className="hidden shrink-0 xl:block">
+          <LocationSearchControl />
+        </div>
+
+        <div className="ml-auto hidden shrink-0 items-center gap-2 xl:flex">
           <Link
             href="/login"
-            className="flex h-10 items-center rounded-lg border border-[var(--border)] px-4 text-sm font-bold text-[var(--dark-navy)]"
+            className="button-outline h-10 px-3 text-sm"
           >
             Sign in
           </Link>
           <Link
             href="/register"
-            className="flex h-10 items-center rounded-lg bg-[var(--primary)] px-4 text-sm font-bold text-white"
+            className="button-primary h-10 px-3 text-sm"
           >
             Sign Up
           </Link>
@@ -189,7 +211,7 @@ export function Navbar() {
           ref={menuButton}
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="ml-auto grid h-10 w-10 place-items-center rounded-lg border border-[var(--border)] xl:hidden"
+          className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--border)] bg-white text-[var(--dark-navy)] xl:hidden"
           aria-expanded={open}
           aria-controls="mobile-primary-navigation"
           aria-label={open ? "Close navigation" : "Open navigation"}
@@ -208,9 +230,12 @@ export function Navbar() {
               menuButton.current?.focus();
             }
           }}
-          className="border-t border-[var(--border)] bg-white px-5 py-4 xl:hidden"
+          className="border-t border-[var(--border)] bg-white px-4 py-4 sm:px-6 xl:hidden"
         >
-          <div className="mx-auto flex max-w-[1280px] flex-col">
+          <div className="mx-auto flex max-w-[1440px] flex-col">
+            <div className="mb-3">
+              <LocationSearchControl />
+            </div>
             <Suspense
               fallback={
                 <NavigationLinks links={mobileLinks} pathname="" onNavigate={() => setOpen(false)} variant="mobile" />
@@ -221,13 +246,13 @@ export function Navbar() {
             <div className="mt-3 grid grid-cols-2 gap-3">
               <Link
                 href="/login"
-                className="rounded-lg border border-[var(--border)] px-4 py-3 text-center text-sm font-bold"
+                className="button-outline min-h-11 px-4 py-2 text-center text-sm"
               >
                 Login
               </Link>
               <Link
                 href="/register"
-                className="rounded-lg bg-[var(--primary)] px-4 py-3 text-center text-sm font-bold text-white"
+                className="button-primary min-h-11 px-4 py-2 text-center text-sm"
               >
                 Sign Up
               </Link>

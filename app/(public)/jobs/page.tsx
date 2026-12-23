@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { BriefcaseBusiness, MapPin, Search } from "lucide-react";
 import { prisma } from "@/lib/db/prisma";
 import { ConversionBanner, FAQSection, FeatureGrid, PageHero, SectionHeading, StepList } from "@/components/public/PublicSections";
 import { getSafeImageSource } from "@/config/image-assets";
+import { SelectField, TextInput } from "@/components/ui/FormControls";
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
   const params = await searchParams;
@@ -29,7 +31,27 @@ const jobFaqs = [
   { question: "How do employers publish vacancies?", answer: "Employers create an account, complete their company details, and draft and publish vacancies from the employer workspace." },
 ];
 
-export default async function JobsPage({
+export default function JobsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[var(--background)]">
+          <div className="mx-auto max-w-[1280px] px-5 py-12 text-sm text-[var(--muted)] lg:px-8" role="status">
+            Loading job opportunities...
+          </div>
+        </main>
+      }
+    >
+      <JobsContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function JobsContent({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -133,18 +155,23 @@ export default async function JobsPage({
             <p className="mt-2 text-sm text-[var(--muted)]">{location ? `Results near ${location}. ` : ""}Use filters to narrow active listings from the platform.</p>
           </div>
           <form action="/jobs" method="get" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <label className="flex min-h-12 items-center gap-2 rounded-xl border border-[var(--border)] px-3 focus-within:border-[var(--primary)]">
-              <Search className="h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
-              <span className="sr-only">Job title or skills</span>
-              <input name="q" defaultValue={query} className="min-w-0 flex-1 text-sm outline-none" placeholder="Job title or skills" />
-            </label>
-            <label className="flex min-h-12 items-center gap-2 rounded-xl border border-[var(--border)] px-3 focus-within:border-[var(--primary)]">
-              <MapPin className="h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
-              <span className="sr-only">City or area</span>
-              <input name="location" defaultValue={location} className="min-w-0 flex-1 text-sm outline-none" placeholder="City or area" />
-            </label>
-            <label className="sr-only" htmlFor="job-type">Job type</label>
-            <select id="job-type" name="employmentType" defaultValue={employmentType ?? ""} className="min-h-12 rounded-xl border border-[var(--border)] bg-white px-3 text-sm text-[var(--dark-navy)]">
+            <TextInput
+              type="search"
+              name="q"
+              aria-label="Job title or skills"
+              leading={<Search className="h-4 w-4" aria-hidden="true" />}
+              defaultValue={query}
+              placeholder="Job title or skills"
+            />
+            <TextInput
+              type="text"
+              name="location"
+              aria-label="City or area"
+              leading={<MapPin className="h-4 w-4" aria-hidden="true" />}
+              defaultValue={location}
+              placeholder="City or area"
+            />
+            <SelectField id="job-type" name="employmentType" defaultValue={employmentType ?? ""} aria-label="Job type">
               <option value="">All job types</option>
               <option value="FULL_TIME">Full time</option>
               <option value="PART_TIME">Part time</option>
@@ -152,20 +179,33 @@ export default async function JobsPage({
               <option value="INTERNSHIP">Internship</option>
               <option value="TEMPORARY">Temporary</option>
               <option value="FREELANCE">Freelance</option>
-            </select>
-            <label className="sr-only" htmlFor="job-category">Job category</label>
-            <select id="job-category" name="category" defaultValue={category} className="min-h-12 rounded-xl border border-[var(--border)] bg-white px-3 text-sm text-[var(--dark-navy)]">
+            </SelectField>
+            <SelectField id="job-category" name="category" defaultValue={category} aria-label="Job category">
               <option value="">All categories</option>
               {categories.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}
-            </select>
-            <label className="flex min-h-12 items-center rounded-xl border border-[var(--border)] px-3 sm:col-span-1">
-              <span className="mr-2 text-xs font-bold text-[var(--muted)]">Min. salary ₹</span>
-              <input name="minSalary" type="number" min="0" step="1000" defaultValue={minSalaryRaw} className="min-w-0 w-full text-sm outline-none" placeholder="Any" />
-            </label>
-            <label className="flex min-h-12 items-center rounded-xl border border-[var(--border)] px-3 sm:col-span-1">
-              <span className="mr-2 text-xs font-bold text-[var(--muted)]">Experience</span>
-              <input name="experience" type="number" min="0" max="60" defaultValue={experienceRaw} className="min-w-0 w-full text-sm outline-none" placeholder="Years" />
-            </label>
+            </SelectField>
+            <TextInput
+              type="number"
+              name="minSalary"
+              min="0"
+              step="1000"
+              aria-label="Minimum salary in rupees"
+              leading={<span className="text-xs font-semibold">Min. salary ₹</span>}
+              defaultValue={minSalaryRaw}
+              placeholder="Any"
+              shellClassName="sm:col-span-1"
+            />
+            <TextInput
+              type="number"
+              name="experience"
+              min="0"
+              max="60"
+              aria-label="Experience in years"
+              leading={<span className="text-xs font-semibold">Experience</span>}
+              defaultValue={experienceRaw}
+              placeholder="Years"
+              shellClassName="sm:col-span-1"
+            />
             <button type="submit" className="min-h-12 rounded-xl bg-[var(--primary)] px-5 text-sm font-black text-white transition hover:bg-[var(--primary-dark)] sm:col-span-2 xl:col-span-2">Search vacancies</button>
           </form>
         </section>

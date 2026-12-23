@@ -6,6 +6,7 @@ import { signOut } from "next-auth/react";
 import type { RoleName } from "@prisma/client";
 import { useState } from "react";
 import { LayoutDashboard, Bell, BriefcaseBusiness, UserRound, Settings, LogOut, Building2 } from "lucide-react";
+import { BrandLogo } from "@/components/layout/BrandLogo";
 
 const roleLinks: Record<RoleName, Array<{ label: string; href: string }>> = {
   CUSTOMER: [
@@ -127,7 +128,7 @@ export function DashboardShell({
       <div className="mx-auto flex max-w-[1280px] gap-4 px-4 py-5 lg:px-6">
         <aside className="sticky top-20 hidden h-fit max-h-[calc(100vh-6rem)] w-[230px] shrink-0 overflow-y-auto rounded-[18px] border border-[var(--lavender)] bg-white p-3 lg:block">
           <div className="mb-3 px-3 py-2">
-            <p className="text-xs font-black text-[var(--primary)]">ALLJOBMITRA</p>
+            <BrandLogo size="compact" />
             <p className="mt-1 text-sm font-black text-[var(--dark-navy)]">{name || "My workspace"}</p>
           </div>
           <nav className="space-y-1" aria-label="Dashboard navigation">

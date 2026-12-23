@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SelectField, TextArea, TextInput } from "@/components/ui/FormControls";
 
 type ContactResult = {
   success?: boolean;
@@ -51,16 +52,16 @@ export function ContactForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-bold text-[var(--dark-navy)]">
           Your name
-          <input name="name" required maxLength={100} autoComplete="name" className="mt-2 h-11 w-full rounded-lg border border-[var(--border)] px-3 font-normal outline-none focus:border-[var(--primary)]" />
+          <TextInput name="name" required maxLength={100} autoComplete="name" className="font-normal" shellClassName="mt-2" />
         </label>
         <label className="text-sm font-bold text-[var(--dark-navy)]">
           Email address
-          <input name="email" required type="email" maxLength={254} autoComplete="email" className="mt-2 h-11 w-full rounded-lg border border-[var(--border)] px-3 font-normal outline-none focus:border-[var(--primary)]" />
+          <TextInput name="email" required type="email" maxLength={254} autoComplete="email" className="font-normal" shellClassName="mt-2" />
         </label>
       </div>
       <label className="block text-sm font-bold text-[var(--dark-navy)]">
         What do you need help with?
-        <select name="category" required defaultValue="" className="mt-2 h-11 w-full rounded-lg border border-[var(--border)] bg-white px-3 font-normal outline-none focus:border-[var(--primary)]">
+        <SelectField name="category" required defaultValue="" className="font-normal" shellClassName="mt-2">
           <option value="" disabled>Select a support topic</option>
           <option value="customer">Customer service or booking</option>
           <option value="worker">Professional account or service request</option>
@@ -70,15 +71,15 @@ export function ContactForm() {
           <option value="payment">Payment or refund</option>
           <option value="dispute">Dispute or complaint</option>
           <option value="other">Something else</option>
-        </select>
+        </SelectField>
       </label>
       <label className="block text-sm font-bold text-[var(--dark-navy)]">
         Subject
-        <input name="subject" required minLength={4} maxLength={150} className="mt-2 h-11 w-full rounded-lg border border-[var(--border)] px-3 font-normal outline-none focus:border-[var(--primary)]" />
+        <TextInput name="subject" required minLength={4} maxLength={150} className="font-normal" shellClassName="mt-2" />
       </label>
       <label className="block text-sm font-bold text-[var(--dark-navy)]">
         Message
-        <textarea name="message" required minLength={15} maxLength={4000} rows={6} className="mt-2 w-full resize-y rounded-lg border border-[var(--border)] px-3 py-2 font-normal leading-6 outline-none focus:border-[var(--primary)]" />
+        <TextArea name="message" required minLength={15} maxLength={4000} rows={6} className="font-normal" shellClassName="mt-2" />
       </label>
       <label className="pointer-events-none absolute -left-[10000px] h-px w-px overflow-hidden" aria-hidden="true">
         Leave this field blank

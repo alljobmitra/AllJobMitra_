@@ -58,32 +58,25 @@ export function LoginForm() {
         <p className="mt-2 text-sm text-[var(--muted)]">Sign in to AllJobMitra</p>
       </div>
       <form onSubmit={(event) => void submit(event)} className="space-y-4">
-        <FormField id="login-email" label="Email address" required>
+        <FormField id="login-email" label="Email address" required floating>
           {(fieldProps) => (
-            <span className="field-control-shell flex h-12 items-center gap-2 rounded-xl border border-[var(--border)] px-3 focus-within:border-[var(--primary)]">
-            <Mail className="h-4 w-4 text-[var(--muted)]" />
             <TextInput
               {...fieldProps}
               name="email"
               type="email"
               autoComplete="email"
-              className="!w-auto min-w-0 flex-1 text-sm outline-none"
-              placeholder="you@example.com"
+              leading={<Mail className="h-4 w-4" aria-hidden="true" />}
             />
-            </span>
           )}
         </FormField>
-        <FormField id="login-password" label="Password" required>
+        <FormField id="login-password" label="Password" required floating>
           {(fieldProps) => (
-            <span className="flex min-w-0 items-center gap-2">
-              <LockKeyhole className="h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden="true" />
-              <PasswordInput
-                {...fieldProps}
-                name="password"
-                autoComplete="current-password"
-                placeholder="Enter your password"
-              />
-            </span>
+            <PasswordInput
+              {...fieldProps}
+              name="password"
+              autoComplete="current-password"
+              leading={<LockKeyhole className="h-4 w-4" aria-hidden="true" />}
+            />
           )}
         </FormField>
         <div className="flex items-center justify-between text-sm">
@@ -103,7 +96,7 @@ export function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          className="h-12 w-full rounded-xl bg-[var(--primary)] text-sm font-bold text-white transition hover:bg-[var(--primary-dark)] disabled:opacity-60"
+          className="button-primary h-12 w-full text-sm disabled:opacity-60"
         >
           {loading ? "Signing in..." : "Sign in"}
         </button>
@@ -118,7 +111,7 @@ export function LoginForm() {
           <button
             type="button"
             onClick={() => signIn("google", { callbackUrl: getReturnTo() })}
-            className="h-12 w-full rounded-xl border border-[var(--border)] text-sm font-bold text-[var(--dark-navy)]"
+            className="button-outline h-12 w-full text-sm"
           >
             Continue with Google
           </button>

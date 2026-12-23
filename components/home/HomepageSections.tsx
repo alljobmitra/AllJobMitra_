@@ -71,6 +71,7 @@ export function HomepageDiscoverySections() {
             {[
               {
                 icon: House,
+                image: imageAssets.marketplaceSections.services,
                 title: "Local Services Marketplace",
                 text: "Find active service categories and browse professional profiles with the location, skills, availability, and pricing information they have added.",
                 link: "/services",
@@ -79,6 +80,7 @@ export function HomepageDiscoverySections() {
               },
               {
                 icon: BriefcaseBusiness,
+                image: imageAssets.marketplaceSections.jobs,
                 title: "Jobs and Career Opportunities",
                 text: "Explore vacancies employers have published, compare role and workplace details, then apply and follow your application from your account.",
                 link: "/jobs",
@@ -87,18 +89,30 @@ export function HomepageDiscoverySections() {
               },
               {
                 icon: Building2,
+                image: imageAssets.marketplaceSections.business,
                 title: "Business and Recruitment Network",
                 text: "Build a company presence, publish vacancies, and use employer tools to review applicants and move recruitment forward.",
                 link: "/for-employers",
                 label: "For employers",
                 details: ["Create a company profile", "Manage vacancies", "Review candidate applications"],
               },
-            ].map(({ icon: Icon, title, text, link, label, details }) => (
-              <article key={title} className="flex flex-col rounded-2xl border border-[var(--border)] bg-[#fcfbff] p-6">
-                <span className="grid h-12 w-12 place-items-center rounded-xl bg-[var(--lavender)] text-[var(--primary)]">
-                  <Icon className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <h3 className="mt-5 text-lg font-black text-[var(--dark-navy)]">{title}</h3>
+            ].map(({ icon: Icon, image, title, text, link, label, details }) => (
+              <article key={title} className="flex flex-col rounded-2xl border border-[var(--border)] bg-[#fcfbff] p-5 sm:p-6">
+                <div className="relative mb-4 aspect-[3/2] overflow-hidden rounded-xl bg-[var(--lavender)]">
+                  <Image
+                    src={image.src}
+                    alt={image.alt}
+                    fill
+                    sizes="(max-width: 1023px) 100vw, 400px"
+                    className="object-contain"
+                  />
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--lavender)] text-[var(--primary)]">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <h3 className="text-lg font-bold text-[var(--dark-navy)]">{title}</h3>
+                </div>
                 <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{text}</p>
                 <ul className="mt-4 space-y-2">
                   {details.map((item) => <li key={item} className="flex gap-2 text-sm text-[#4f556b]"><span className="text-[var(--primary)]">•</span>{item}</li>)}
@@ -112,7 +126,7 @@ export function HomepageDiscoverySections() {
         </div>
       </section>
 
-      <section className="bg-white py-14 sm:py-18">
+      <section className="bg-white py-10 sm:py-12">
         <div className="mx-auto max-w-[1280px] px-5 lg:px-8">
           <SectionHeading eyebrow="How service bookings work" title="From finding a skill to finishing the job" description="A clear request gives customers and professionals the details they need to agree on the service and its next steps." />
           <StepList items={[
@@ -188,7 +202,7 @@ export function HomepageCategorySection() {
 export function HomepageTrustSections() {
   return (
     <>
-      <section className="bg-white py-14 sm:py-18">
+      <section className="bg-white py-10 sm:py-12">
         <div className="mx-auto max-w-[1280px] px-5 lg:px-8">
           <SectionHeading eyebrow="Built for every participant" title="Your next step depends on your role" description="Use a dedicated account journey for finding help, offering a skill, looking for work, or hiring." />
           <div className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -209,7 +223,7 @@ export function HomepageTrustSections() {
         </div>
       </section>
 
-      <section className="bg-[var(--background)] py-14 sm:py-18">
+      <section className="bg-[var(--background)] py-10 sm:py-12">
         <div className="mx-auto max-w-[1280px] px-5 lg:px-8">
           <SectionHeading eyebrow="Why AllJobMitra" title="Useful information at every decision point" description="The marketplace is designed to help people move from discovery to a managed next step without overstating what a profile or listing can guarantee." />
           <FeatureGrid items={[

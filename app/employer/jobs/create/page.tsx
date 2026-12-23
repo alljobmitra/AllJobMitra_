@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FormField, SelectField, TextInput } from "@/components/ui/FormControls";
+import { FormField, SelectField, TextArea, TextInput } from "@/components/ui/FormControls";
 
 type JobCategory = { id: string; name: string };
 type CategoryResponse = { success?: boolean; message?: string; data?: { categories?: JobCategory[] } };
@@ -139,135 +139,127 @@ export default function CreateJobPage() {
           ) : null}
           <label className="block">
             <span className="mb-2 block text-sm font-black">Job description <span className="text-[var(--error)]" aria-hidden="true">*</span></span>
-            <textarea
+            <TextArea
               name="description"
               required
               minLength={20}
               maxLength={10000}
               rows={6}
-              className="w-full rounded-xl border border-[var(--border)] p-3"
             />
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label>
               <span className="mb-2 block text-sm font-black">Responsibilities</span>
-              <textarea
+              <TextArea
                 name="responsibilities"
                 rows={4}
-                className="w-full rounded-xl border border-[var(--border)] p-3"
               />
             </label>
             <label>
               <span className="mb-2 block text-sm font-black">Requirements</span>
-              <textarea name="requirements" rows={4} maxLength={5000} className="w-full rounded-xl border border-[var(--border)] p-3" />
+              <TextArea name="requirements" rows={4} maxLength={5000} />
             </label>
           </div>
           <label className="block">
             <span className="mb-2 block text-sm font-black">Education</span>
-            <input name="education" maxLength={150} className="h-12 w-full rounded-xl border border-[var(--border)] px-3" placeholder="e.g. Bachelor's degree or equivalent experience" />
+            <TextInput name="education" type="text" maxLength={150} placeholder="e.g. Bachelor's degree or equivalent experience" />
           </label>
           <label className="block">
             <span className="mb-2 block text-sm font-black">Qualifications</span>
-            <textarea name="qualifications" rows={3} maxLength={5000} className="w-full rounded-xl border border-[var(--border)] p-3" />
+            <TextArea name="qualifications" rows={3} maxLength={5000} />
           </label>
           <div className="grid gap-4 sm:grid-cols-3">
             <label>
               <span className="mb-2 block text-sm font-black">Employment</span>
-              <select name="employmentType" required className="h-12 w-full rounded-xl border border-[var(--border)] px-3">
+              <SelectField name="employmentType" required>
                 <option value="FULL_TIME">Full-time</option>
                 <option value="PART_TIME">Part-time</option>
                 <option value="CONTRACT">Contract</option>
                 <option value="INTERNSHIP">Internship</option>
                 <option value="TEMPORARY">Temporary</option>
                 <option value="FREELANCE">Freelance</option>
-              </select>
+              </SelectField>
             </label>
             <label>
               <span className="mb-2 block text-sm font-black">Workplace</span>
-              <select name="workplaceType" required className="h-12 w-full rounded-xl border border-[var(--border)] px-3">
+              <SelectField name="workplaceType" required>
                 <option value="ON_SITE">On-site</option>
                 <option value="REMOTE">Remote</option>
                 <option value="HYBRID">Hybrid</option>
-              </select>
+              </SelectField>
             </label>
             <label>
               <span className="mb-2 block text-sm font-black">Openings</span>
-              <input
+              <TextInput
                 name="openings"
                 type="number"
                 min="1"
                 max="1000"
                 defaultValue="1"
-                className="h-12 w-full rounded-xl border border-[var(--border)] px-3"
               />
             </label>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label>
               <span className="mb-2 block text-sm font-black">Skills</span>
-              <input
+              <TextInput
                 name="skills"
-                className="h-12 w-full rounded-xl border border-[var(--border)] px-3"
+                type="text"
                 placeholder="React, SQL, Communication"
               />
             </label>
             <label>
               <span className="mb-2 block text-sm font-black">Application deadline</span>
-              <input
+              <TextInput
                 name="applicationDeadline"
                 type="datetime-local"
-                className="h-12 w-full rounded-xl border border-[var(--border)] px-3"
               />
             </label>
           </div>
           <div className="grid gap-4 sm:grid-cols-4">
             <label>
               <span className="mb-2 block text-sm font-black">Experience from</span>
-              <input
+              <TextInput
                 name="experienceMin"
                 type="number"
                 min="0"
                 max="60"
-                className="h-12 w-full rounded-xl border border-[var(--border)] px-3"
               />
             </label>
             <label>
               <span className="mb-2 block text-sm font-black">Experience to</span>
-              <input
+              <TextInput
                 name="experienceMax"
                 type="number"
                 min="0"
                 max="60"
-                className="h-12 w-full rounded-xl border border-[var(--border)] px-3"
               />
             </label>
             <label>
               <span className="mb-2 block text-sm font-black">Salary min</span>
-              <input
+              <TextInput
                 name="salaryMin"
                 type="number"
                 min="1"
-                className="h-12 w-full rounded-xl border border-[var(--border)] px-3"
               />
             </label>
             <label>
               <span className="mb-2 block text-sm font-black">Salary max</span>
-              <input
+              <TextInput
                 name="salaryMax"
                 type="number"
                 min="1"
-                className="h-12 w-full rounded-xl border border-[var(--border)] px-3"
               />
             </label>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label>
               <span className="mb-2 block text-sm font-black">City</span>
-              <input name="city" className="h-12 w-full rounded-xl border border-[var(--border)] px-3" />
+              <TextInput name="city" type="text" />
             </label>
             <label>
               <span className="mb-2 block text-sm font-black">State</span>
-              <input name="state" className="h-12 w-full rounded-xl border border-[var(--border)] px-3" />
+              <TextInput name="state" type="text" />
             </label>
           </div>
           {error ? (

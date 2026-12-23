@@ -9,8 +9,8 @@ export type ImageAsset = {
 export const imageAssets = {
   brandLogo: {
     src: "/assest/logo.png",
-    width: 1287,
-    height: 1222,
+    width: 1536,
+    height: 1024,
     format: "PNG",
     alt: "AllJobMitra logo",
   },
@@ -20,6 +20,29 @@ export const imageAssets = {
     height: 768,
     format: "PNG",
     alt: "Skilled professionals and a business representative in a city setting",
+  },
+  marketplaceSections: {
+    services: {
+      src: "/assest/LocalServicesMarketplace.png",
+      width: 1536,
+      height: 1024,
+      format: "PNG",
+      alt: "Local service professionals and home-service categories",
+    },
+    jobs: {
+      src: "/assest/JobsandCareerOpportunities.png",
+      width: 1536,
+      height: 1024,
+      format: "PNG",
+      alt: "Job seekers and career opportunities across professions",
+    },
+    business: {
+      src: "/assest/BusinessandRecruitmentNetwork.png",
+      width: 1536,
+      height: 1024,
+      format: "PNG",
+      alt: "Employers and candidates connecting through recruitment",
+    },
   },
   serviceCategories: [
     {
@@ -234,6 +257,11 @@ export const imageAssets = {
 } satisfies {
   brandLogo: ImageAsset;
   marketplaceHero: ImageAsset;
+  marketplaceSections: {
+    services: ImageAsset;
+    jobs: ImageAsset;
+    business: ImageAsset;
+  };
   serviceCategories: Array<{
     id: string;
     name: string;

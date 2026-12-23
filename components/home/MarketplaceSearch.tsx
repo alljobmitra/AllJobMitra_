@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BriefcaseBusiness, LoaderCircle, Search, Wrench } from "lucide-react";
 import { LocationSelector } from "@/components/home/LocationSelector";
+import { TextInput } from "@/components/ui/FormControls";
 
 type SearchMode = "services" | "jobs";
 type Suggestion = { id: string; label: string; detail: string };
@@ -174,34 +175,33 @@ export function MarketplaceSearch() {
           navigate();
           setFocused(false);
         }}
-        className="grid overflow-visible rounded-2xl border border-[#e4e2f5] bg-white shadow-[0_14px_38px_rgba(39,34,104,.14)] md:grid-cols-[minmax(0,1fr)_minmax(130px,.7fr)_auto]"
+        className="grid gap-2 overflow-visible md:grid-cols-[minmax(0,1fr)_minmax(130px,.7fr)_auto]"
       >
-        <label className="field-control-shell flex min-h-12 min-w-0 items-center gap-2 px-3 focus-within:text-[var(--primary)]">
-          <Search className="h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
-          <span className="sr-only">{isJobs ? "Job title, skill, or keyword" : "Service or professional"}</span>
-          <input
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded={showSuggestions}
-            aria-controls={listId}
-            aria-activedescendant={activeSuggestion >= 0 ? `${listId}-${activeSuggestion}` : undefined}
-            name={isJobs ? "q" : "query"}
-            value={query}
-            onChange={(event) => {
-              const nextQuery = event.target.value;
-              setQuery(nextQuery);
-              setActiveSuggestion(-1);
-              setSuggestions([]);
-              setLoading(nextQuery.trim().length >= 2);
-              setError("");
-            }}
-            onFocus={() => setFocused(true)}
-            onBlur={() => window.setTimeout(() => setFocused(false), 120)}
-            onKeyDown={handleKeyDown}
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#8b8d9d]"
-            placeholder={isJobs ? "Job title or skills" : "Service, skill, or trade"}
-          />
-        </label>
+        <TextInput
+          type="text"
+          role="combobox"
+          aria-label={isJobs ? "Job title, skill, or keyword" : "Service or professional"}
+          aria-autocomplete="list"
+          aria-expanded={showSuggestions}
+          aria-controls={listId}
+          aria-activedescendant={activeSuggestion >= 0 ? `${listId}-${activeSuggestion}` : undefined}
+          leading={<Search className="h-4 w-4" aria-hidden="true" />}
+          trailing={loading ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : undefined}
+          name={isJobs ? "q" : "query"}
+          value={query}
+          onChange={(event) => {
+            const nextQuery = event.target.value;
+            setQuery(nextQuery);
+            setActiveSuggestion(-1);
+            setSuggestions([]);
+            setLoading(nextQuery.trim().length >= 2);
+            setError("");
+          }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => window.setTimeout(() => setFocused(false), 120)}
+          onKeyDown={handleKeyDown}
+          placeholder={isJobs ? "Job title or skills" : "Service, skill, or trade"}
+        />
 
         <LocationSelector
           value={location}
@@ -216,7 +216,7 @@ export function MarketplaceSearch() {
 
         <button
           type="submit"
-          className="flex min-h-12 items-center justify-center gap-2 rounded-b-2xl bg-[var(--primary)] px-5 text-sm font-bold text-white transition hover:bg-[var(--primary-dark)] focus-visible:z-10 md:rounded-l-none md:rounded-r-2xl"
+          className="button-primary min-h-12 px-5 text-sm"
         >
           <Search className="h-4 w-4" aria-hidden="true" />
           Search
@@ -224,7 +224,7 @@ export function MarketplaceSearch() {
       </form>
 
       {showSuggestions && (
-        <div className="absolute inset-x-0 top-[calc(100%-1px)] z-30 overflow-hidden rounded-b-2xl border border-t-0 border-[#e4e2f5] bg-white shadow-[0_16px_30px_rgba(39,34,104,.14)]">
+        <div className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-[#e4e2f5] bg-white shadow-[0_16px_30px_rgba(39,34,104,.14)]">
           <ul
             id={listId}
             role="listbox"

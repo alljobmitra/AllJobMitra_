@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { MapPin, Search, Star } from "lucide-react";
 import { prisma } from "@/lib/db/prisma";
 import type { VerificationStatus } from "@prisma/client";
 import { ConversionBanner, FAQSection, FeatureGrid, PageHero, SectionHeading, StepList } from "@/components/public/PublicSections";
 import Image from "next/image";
 import { getServiceCategoryBySlug, imageAssets } from "@/config/image-assets";
+import { SelectField, TextInput } from "@/components/ui/FormControls";
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
   const params = await searchParams;
@@ -20,7 +22,27 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   };
 }
 
-export default async function ServicesPage({
+export default function ServicesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[var(--background)]">
+          <div className="mx-auto max-w-[1280px] px-5 py-12 text-sm text-[var(--muted)] lg:px-8" role="status">
+            Loading services...
+          </div>
+        </main>
+      }
+    >
+      <ServicesContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function ServicesContent({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -142,33 +164,31 @@ export default async function ServicesPage({
             </p>
           </div>
           <form action="/services" method="get" className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_180px_auto]">
-            <label className="flex h-12 items-center gap-2 rounded-xl border border-[var(--border)] px-3">
-              <Search className="h-4 w-4 text-[var(--muted)]" />
-              <input
-                name="query"
-                defaultValue={query}
-                className="min-w-0 flex-1 text-sm outline-none"
-                placeholder="Plumber, electrician, cleaner..."
-              />
-            </label>
-            <label className="flex h-12 items-center gap-2 rounded-xl border border-[var(--border)] px-3">
-              <MapPin className="h-4 w-4 text-[var(--primary)]" />
-              <input
-                name="location"
-                defaultValue={location}
-                className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-                placeholder="City or area"
-              />
-            </label>
+            <TextInput
+              type="search"
+              name="query"
+              aria-label="Search services"
+              leading={<Search className="h-4 w-4" aria-hidden="true" />}
+              defaultValue={query}
+              placeholder="Plumber, electrician, cleaner..."
+            />
+            <TextInput
+              type="text"
+              name="location"
+              aria-label="City or area"
+              leading={<MapPin className="h-4 w-4" aria-hidden="true" />}
+              defaultValue={location}
+              placeholder="City or area"
+            />
             <label className="flex h-12 items-center gap-2 rounded-xl border border-[var(--border)] px-3 text-sm text-[var(--muted)]">
               <input type="checkbox" name="availability" value="available" defaultChecked={availableOnly} className="accent-[var(--primary)]" />
               Available now
             </label>
-            <select name="sort" defaultValue={sort} aria-label="Sort professionals" className="h-12 rounded-xl border border-[var(--border)] bg-white px-3 text-sm text-[var(--dark-navy)]">
+            <SelectField name="sort" defaultValue={sort} aria-label="Sort professionals">
               <option value="relevance">Recommended</option>
               <option value="rating">Highest rated</option>
               <option value="price">Price: low to high</option>
-            </select>
+            </SelectField>
             <button type="submit" className="h-12 rounded-xl bg-[var(--primary)] px-6 text-sm font-black text-white">
               Search
             </button>

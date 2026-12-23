@@ -2,11 +2,18 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { PwaRegistration } from "@/components/PwaRegistration";
 import { SiteChrome } from "@/components/layout/SiteChrome";
+import { Arimo } from "next/font/google";
 
 import { JsonLd } from "@/components/seo/JsonLd";
 import { absoluteUrl, getSiteUrl } from "@/lib/seo";
 
 const siteUrl = getSiteUrl().toString().replace(/\/$/, "");
+const arimo = Arimo({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-arimo",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -39,7 +46,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`${arimo.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <JsonLd data={{
           "@context": "https://schema.org",

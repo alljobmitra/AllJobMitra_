@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SelectField, TextArea, TextInput } from "@/components/ui/FormControls";
 
 export default function EditProfilePage() {
   const [message, setMessage] = useState("");
@@ -59,73 +60,71 @@ export default function EditProfilePage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <label>
               <span className="mb-2 block text-sm font-black">Professional headline</span>
-              <input
+              <TextInput
                 name="headline"
-                className="h-12 w-full rounded-xl border border-[var(--border)] px-3 outline-none focus:border-[var(--primary)]"
+                type="text"
                 placeholder="Software engineer | 5 years experience"
               />
             </label>
             <label>
               <span className="mb-2 block text-sm font-black">Current job title</span>
-              <input
+              <TextInput
                 name="currentJobTitle"
-                className="h-12 w-full rounded-xl border border-[var(--border)] px-3 outline-none focus:border-[var(--primary)]"
+                type="text"
               />
             </label>
           </div>
           <label className="block">
             <span className="mb-2 block text-sm font-black">Professional summary</span>
-            <textarea
+            <TextArea
               name="professionalSummary"
               rows={5}
-              className="w-full rounded-xl border border-[var(--border)] p-3 text-sm outline-none focus:border-[var(--primary)]"
             />
           </label>
           <div className="grid gap-4 sm:grid-cols-3">
             <label>
               <span className="mb-2 block text-sm font-black">Experience</span>
-              <input
+              <TextInput
                 name="experience"
                 type="number"
                 min="0"
                 max="60"
-                className="h-12 w-full rounded-xl border border-[var(--border)] px-3"
               />
             </label>
             <label>
               <span className="mb-2 block text-sm font-black">City</span>
-              <input name="city" className="h-12 w-full rounded-xl border border-[var(--border)] px-3" />
+              <TextInput name="city" type="text" />
             </label>
             <label>
               <span className="mb-2 block text-sm font-black">State</span>
-              <input name="state" className="h-12 w-full rounded-xl border border-[var(--border)] px-3" />
+              <TextInput name="state" type="text" />
             </label>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label>
               <span className="mb-2 block text-sm font-black">Skills</span>
-              <input
+              <TextInput
                 name="skills"
-                className="h-12 w-full rounded-xl border border-[var(--border)] px-3"
+                type="text"
                 placeholder="React, SQL, Communication"
               />
             </label>
             <label>
               <span className="mb-2 block text-sm font-black">Languages</span>
-              <input
+              <TextInput
                 name="languages"
-                className="h-12 w-full rounded-xl border border-[var(--border)] px-3"
+                type="text"
                 placeholder="English, Hindi"
               />
             </label>
           </div>
           <label className="block">
             <span className="mb-2 block text-sm font-black">Profile visibility</span>
-            <select name="profileVisibility" className="h-12 w-full rounded-xl border border-[var(--border)] px-3">
+            <SelectField name="profileVisibility">
               <option value="PRIVATE">Private</option>
               <option value="EMPLOYERS">Visible to employers</option>
               <option value="PUBLIC">Public</option>
-            </select>
+            </SelectField>
           </label>
           {error ? (
             <p className="rounded-xl border border-[#f1d2cf] bg-[#fff8f7] px-4 py-3 text-sm text-[var(--error)]" role="alert">

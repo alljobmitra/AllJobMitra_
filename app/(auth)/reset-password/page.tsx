@@ -45,7 +45,7 @@ export default function ResetPasswordPage() {
         <h1 className="text-3xl font-bold text-[var(--dark-navy)]">Reset password</h1>
         {!token ? <p className="mt-5 text-sm text-[var(--error)]" role="alert">This reset link is missing its token. Request a new link to continue.</p> : null}
         <div className="mt-6">
-          <FormField id="reset-password" label="New password" required description="Use at least 8 characters.">
+          <FormField id="reset-password" label="New password" required floating description="Use at least 8 characters.">
             {(fieldProps) => (
               <PasswordInput
                 {...fieldProps}
@@ -60,7 +60,7 @@ export default function ResetPasswordPage() {
           </FormField>
         </div>
         <div className="mt-4">
-          <FormField id="reset-confirm-password" label="Confirm password" required>
+          <FormField id="reset-confirm-password" label="Confirm password" required floating>
             {(fieldProps) => (
               <PasswordInput
                 {...fieldProps}
@@ -74,7 +74,7 @@ export default function ResetPasswordPage() {
             )}
           </FormField>
         </div>
-        <button disabled={!token || loading} className="mt-5 h-12 w-full rounded-xl bg-[var(--primary)] text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60">
+        <button disabled={!token || loading} className="button-primary mt-5 h-12 w-full text-sm">
           {loading ? "Resetting password…" : "Reset password"}
         </button>
         {error ? <p className="mt-4 rounded-xl border border-[#f1d2cf] bg-[#fff8f7] px-4 py-3 text-sm text-[var(--error)]" role="alert">{error}</p> : null}

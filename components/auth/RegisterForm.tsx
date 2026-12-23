@@ -59,10 +59,10 @@ export function RegisterForm() {
       </div>
       <form onSubmit={submit} className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField id="register-name" label="Full name" required>
+          <FormField id="register-name" label="Full name" required floating>
             {(fieldProps) => <TextInput {...fieldProps} name="name" autoComplete="name" maxLength={100} />}
           </FormField>
-          <FormField id="register-phone" label="Phone number" required>
+          <FormField id="register-phone" label="Phone number" required floating>
             {(fieldProps) => (
               <TextInput
                 {...fieldProps}
@@ -80,6 +80,7 @@ export function RegisterForm() {
           id="register-email"
           label="Email address"
           required
+          floating
           description="Used for account communication and sign-in."
         >
           {(fieldProps) => (
@@ -98,6 +99,7 @@ export function RegisterForm() {
             id="register-password"
             label="Password"
             required
+            floating
             description="Use at least 8 characters."
           >
             {(fieldProps) => (
@@ -110,7 +112,7 @@ export function RegisterForm() {
               />
             )}
           </FormField>
-          <FormField id="register-confirm-password" label="Confirm password" required>
+          <FormField id="register-confirm-password" label="Confirm password" required floating>
             {(fieldProps) => (
               <PasswordInput
                 {...fieldProps}
@@ -156,7 +158,7 @@ export function RegisterForm() {
         <button
           type="submit"
           disabled={loading}
-          className="h-12 w-full rounded-xl bg-[var(--primary)] text-sm font-bold text-white hover:bg-[var(--primary-dark)] disabled:opacity-60"
+          className="button-primary h-12 w-full text-sm disabled:opacity-60"
         >
           {loading ? "Creating account..." : "Create account"}
         </button>

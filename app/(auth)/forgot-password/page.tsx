@@ -36,11 +36,11 @@ export default function ForgotPasswordPage() {
         <h1 className="text-3xl font-bold text-[var(--dark-navy)]">Forgot password</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">We will send a reset link if the account exists.</p>
         <div className="mt-6">
-          <FormField id="forgot-email" label="Email address" required>
+          <FormField id="forgot-email" label="Email address" required floating>
             {(fieldProps) => <TextInput {...fieldProps} name="email" type="email" autoComplete="email" maxLength={254} required />}
           </FormField>
         </div>
-        <button disabled={loading} className="mt-5 h-12 w-full rounded-xl bg-[var(--primary)] text-sm font-bold text-white disabled:cursor-wait disabled:opacity-60">
+        <button disabled={loading} className="button-primary mt-5 h-12 w-full text-sm disabled:cursor-wait">
           {loading ? "Sending request…" : "Send reset link"}
         </button>
         {error && <p className="mt-4 rounded-xl border border-[#f1d2cf] bg-[#fff8f7] px-4 py-3 text-sm text-[var(--error)]" role="alert">{error}</p>}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { TextInput } from "@/components/ui/FormControls";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -103,7 +104,15 @@ export function AdminModulePanel({
           </div>
           <label className="text-sm">
             <span className="sr-only">Filter records</span>
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter loaded records" className="h-10 w-full rounded-lg border border-[var(--border)] px-3 outline-none focus:border-[var(--primary)] sm:w-64" />
+            <TextInput
+              type="search"
+              aria-label="Filter records"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Filter loaded records"
+              compact
+              shellClassName="sm:w-64"
+            />
           </label>
         </div>
         {loading ? <p className="mt-5 text-sm text-[var(--muted)]" role="status">Loading protected records…</p> : null}

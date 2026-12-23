@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/auth";
+import { BrandLogo } from "@/components/layout/BrandLogo";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -46,7 +47,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
       </details>
       <aside className="sticky top-20 hidden h-fit max-h-[calc(100vh-6rem)] w-56 shrink-0 overflow-y-auto rounded-2xl border border-[var(--lavender)] bg-white p-3 lg:block">
-        <p className="px-3 py-2 text-xs font-black uppercase tracking-[0.16em] text-[var(--muted)]">Administration</p>
+        <div className="px-3 py-2">
+          <BrandLogo size="compact" />
+          <p className="mt-2 text-xs font-black uppercase tracking-[0.16em] text-[var(--muted)]">Administration</p>
+        </div>
         <AdminSectionLinks />
       </aside>
       <div className="min-w-0 flex-1 lg:pl-6">{children}</div>
