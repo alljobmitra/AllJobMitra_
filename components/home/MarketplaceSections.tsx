@@ -31,6 +31,16 @@ type JobSummary = {
   employer: { companyName: string | null } | null;
 };
 
+function logMarketplaceQueryFailure(query: "professionals" | "jobs", error: unknown) {
+  const errorCode =
+    error instanceof Error && "code" in error && typeof error.code === "string" ? error.code : undefined;
+  console.error("Homepage marketplace query failed", {
+    query,
+    errorName: error instanceof Error ? error.name : "UnknownError",
+    errorCode,
+  });
+}
+
 function ImageOrInitials({
   source,
   name,
@@ -68,7 +78,7 @@ export async function MarketplaceSections() {
 
   if (process.env.DATABASE_URL) {
     await connection();
-    const [profiles, publishedJobs] = await Promise.all([
+    const [profilesResult, jobsResult] = await Promise.allSettled([
       prisma.workerProfile.findMany({
         where: { availabilityStatus: "AVAILABLE", serviceProfiles: { some: { isActive: true } } },
         include: {
@@ -89,20 +99,29 @@ export async function MarketplaceSections() {
         take: 4,
       }),
     ]);
-    professionals = profiles.map((profile) => ({
-      id: profile.id,
-      name: profile.user.name || "Professional",
-      image: profile.user.image,
-      profession: profile.serviceProfiles[0]?.service.name || profile.profession || "Professional",
-      city: profile.locations[0]?.city || profile.city || null,
-      verificationStatus: profile.verificationStatus,
-      rating: profile.reviews.length
-        ? profile.reviews.reduce((sum, review) => sum + review.rating, 0) / profile.reviews.length
-        : null,
-      reviewCount: profile.reviews.length,
-      startingPrice: profile.serviceProfiles[0]?.startingPrice ?? null,
-    }));
-    jobs = publishedJobs;
+    if (profilesResult.status === "fulfilled") {
+      professionals = profilesResult.value.map((profile) => ({
+        id: profile.id,
+        name: profile.user.name || "Professional",
+        image: profile.user.image,
+        profession: profile.serviceProfiles[0]?.service.name || profile.profession || "Professional",
+        city: profile.locations[0]?.city || profile.city || null,
+        verificationStatus: profile.verificationStatus,
+        rating: profile.reviews.length
+          ? profile.reviews.reduce((sum, review) => sum + review.rating, 0) / profile.reviews.length
+          : null,
+        reviewCount: profile.reviews.length,
+        startingPrice: profile.serviceProfiles[0]?.startingPrice ?? null,
+      }));
+    } else {
+      logMarketplaceQueryFailure("professionals", profilesResult.reason);
+    }
+
+    if (jobsResult.status === "fulfilled") {
+      jobs = jobsResult.value;
+    } else {
+      logMarketplaceQueryFailure("jobs", jobsResult.reason);
+    }
   }
 
   return (
