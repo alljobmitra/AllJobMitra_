@@ -40,7 +40,7 @@
     "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },
-    "pnpm": {
+  "pnpm": {
     "onlyBuiltDependencies": [
       "@prisma/engines",
       "esbuild",

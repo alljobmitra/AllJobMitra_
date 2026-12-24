@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BriefcaseBusiness, MapPin, Star } from "lucide-react";
+import { connection } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getSafeImageSource } from "@/config/image-assets";
 import type { VerificationStatus } from "@prisma/client";
@@ -66,6 +67,7 @@ export async function MarketplaceSections() {
   let jobs: JobSummary[] = [];
 
   if (process.env.DATABASE_URL) {
+    await connection();
     const [profiles, publishedJobs] = await Promise.all([
       prisma.workerProfile.findMany({
         where: { availabilityStatus: "AVAILABLE", serviceProfiles: { some: { isActive: true } } },
