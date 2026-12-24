@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { registerSchema } from "@/lib/validations/auth";
 import { prisma } from "@/lib/db/prisma";
 import { createOtp, hashPassword, hashToken, normalizeEmail } from "@/lib/auth/security";
-import { sendEmail, smtpIsConfigured } from "@/lib/auth/email";
+import { emailIsConfigured, sendEmail } from "@/lib/auth/email";
+import { getConfiguredEmailProvider } from "@/lib/auth/providers";
 import type { RoleName } from "@prisma/client";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
+import { getDatabaseErrorCode, isDatabaseUnavailableError } from "@/lib/db/errors";
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
@@ -25,17 +27,32 @@ export async function POST(request: NextRequest) {
   const normalizedEmail = normalizeEmail(data.email);
 
   try {
-    const existing = await prisma.user.findUnique({ where: { normalizedEmail }, select: { id: true } });
+    const existing = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { normalizedEmail },
+          { email: { equals: normalizedEmail, mode: "insensitive" } },
+          { phone: data.phone },
+        ],
+      },
+      select: { normalizedEmail: true, email: true, phone: true },
+    });
     if (existing)
       return NextResponse.json(
-        { success: false, message: "An account with this email already exists" },
+        {
+          success: false,
+          message:
+            existing.normalizedEmail === normalizedEmail || existing.email?.toLowerCase() === normalizedEmail
+              ? "An account with this email already exists"
+              : "An account with this phone number already exists",
+        },
         { status: 409 },
       );
 
     const passwordHash = await hashPassword(data.password);
     const otp = createOtp();
 
-    const user = await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx) => {
       const created = await tx.user.create({
         data: {
           name: data.name,
@@ -67,11 +84,10 @@ export async function POST(request: NextRequest) {
       await tx.securityAuditEvent.create({
         data: { userId: created.id, action: "REGISTER", ipAddress: request.headers.get("x-forwarded-for") },
       });
-      return created;
     });
 
-    let emailStatus: "sent" | "not_configured" = smtpIsConfigured() ? "sent" : "not_configured";
-    if (smtpIsConfigured()) {
+    let emailStatus: "sent" | "not_configured" | "failed" = "not_configured";
+    if (emailIsConfigured()) {
       try {
         await sendEmail({
           to: normalizedEmail,
@@ -79,17 +95,61 @@ export async function POST(request: NextRequest) {
           text: `Your verification code expires in 5 minutes.`,
           html: `<p>Your AllJobMitra verification code is <strong>${otp}</strong>.</p><p>This code expires in 5 minutes.</p>`,
         });
-      } catch {
-        emailStatus = "not_configured";
+        emailStatus = "sent";
+      } catch (error) {
+        emailStatus = "failed";
+        console.error("Registration verification email failed", {
+          provider: getConfiguredEmailProvider(),
+          errorName: error instanceof Error ? error.name : "UnknownError",
+        });
       }
     }
 
     return NextResponse.json(
-      { success: true, message: "Account created successfully", data: { userId: user.id, emailStatus } },
+      {
+        success: true,
+        message: "Account created successfully",
+        data: { emailStatus },
+      },
       { status: 201 },
     );
   } catch (error) {
-    console.error("Registration failed", error);
-    return NextResponse.json({ success: false, message: "Unable to create account" }, { status: 500 });
+    const errorCode = getDatabaseErrorCode(error);
+    console.error("Registration failed", {
+      errorName: error instanceof Error ? error.name : "UnknownError",
+      errorCode,
+    });
+    if (errorCode === "P2002") {
+      const target = error && typeof error === "object" && "meta" in error ? error.meta : undefined;
+      const targetText = target && typeof target === "object" && "target" in target ? target.target : undefined;
+      const duplicatePhone =
+        (typeof targetText === "string" && targetText.toLowerCase().includes("phone")) ||
+        (Array.isArray(targetText) && targetText.some((field) => typeof field === "string" && field.includes("phone")));
+      return NextResponse.json(
+        {
+          success: false,
+          message: duplicatePhone
+            ? "An account with this phone number already exists"
+            : "An account with this email already exists",
+        },
+        { status: 409 },
+      );
+    }
+    if (errorCode === "P2021" || errorCode === "P2022") {
+      return NextResponse.json(
+        { success: false, message: "Account setup is incomplete. Please contact support." },
+        { status: 503 },
+      );
+    }
+    if (isDatabaseUnavailableError(error)) {
+      return NextResponse.json(
+        { success: false, message: "We cannot reach the account service right now. No account was created. Please try again shortly." },
+        { status: 503 },
+      );
+    }
+    return NextResponse.json(
+      { success: false, message: "The account service is temporarily unavailable. Please try again later." },
+      { status: 503 },
+    );
   }
 }

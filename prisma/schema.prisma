@@ -53,10 +53,10 @@ enum AvailabilityStatus {
 model User {
   id                       String                       @id @default(cuid())
   name                     String?
-  email                    String?
+  email                    String?                      @unique
   normalizedEmail          String?                      @unique
   passwordHash             String?
-  phone                    String?
+  phone                    String?                      @unique
   image                    String?
   emailVerified            DateTime?
   phoneVerified            DateTime?
@@ -121,7 +121,6 @@ model User {
   reportJobs               ReportJob[]                  @relation("ReportRequester")
 
   @@index([accountStatus])
-  @@index([phone])
   @@index([name])
   @@index([createdAt])
 }

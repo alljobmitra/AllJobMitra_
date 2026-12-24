@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import { PwaRegistration } from "@/components/PwaRegistration";
 import { SiteChrome } from "@/components/layout/SiteChrome";
@@ -69,7 +70,17 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           ],
         }} />
         <PwaRegistration />
-        <SiteChrome>{children}</SiteChrome>
+        <SiteChrome>
+          <Suspense
+            fallback={
+              <div className="mx-auto w-full max-w-[1280px] px-5 py-10 text-sm text-[var(--muted)]" role="status">
+                Loading page…
+              </div>
+            }
+          >
+            {children}
+          </Suspense>
+        </SiteChrome>
       </body>
     </html>
   );

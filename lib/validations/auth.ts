@@ -8,14 +8,17 @@ const passwordSchema = z
   .regex(/[0-9]/, "Include a number")
   .regex(/[^A-Za-z0-9]/, "Include a symbol");
 
+const emailSchema = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address"));
+
 export const registerSchema = z
   .object({
     name: z.string().trim().min(2).max(100),
-    email: z.email("Enter a valid email address").trim().toLowerCase(),
+    email: emailSchema,
     phone: z
       .string()
       .trim()
-      .regex(/^\+?[0-9]{10,15}$/, "Enter a valid phone number"),
+      .transform((value) => value.replace(/[\s().-]/g, ""))
+      .pipe(z.string().regex(/^\+?[0-9]{10,15}$/, "Enter a valid phone number")),
     password: passwordSchema,
     confirmPassword: z.string(),
     role: z.enum(["CUSTOMER", "WORKER", "JOB_SEEKER", "EMPLOYER"]),
@@ -27,13 +30,13 @@ export const registerSchema = z
   });
 
 export const loginSchema = z.object({
-  email: z.email().trim().toLowerCase(),
+  email: emailSchema,
   password: z.string().min(1, "Password is required"),
   remember: z.boolean().default(false),
 });
 
 export const otpSchema = z.object({ otp: z.string().regex(/^\d{6}$/) });
-export const forgotPasswordSchema = z.object({ email: z.email().trim().toLowerCase() });
+export const forgotPasswordSchema = z.object({ email: emailSchema });
 export const resetPasswordSchema = z
   .object({ token: z.string().min(32), password: passwordSchema, confirmPassword: z.string() })
   .refine((value) => value.password === value.confirmPassword, {

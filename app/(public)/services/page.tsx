@@ -2,8 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { MapPin, Search, Star } from "lucide-react";
 import { prisma } from "@/lib/db/prisma";
+import { isMissingDatabaseTableError } from "@/lib/db/errors";
 import type { VerificationStatus } from "@prisma/client";
 import { ConversionBanner, FAQSection, FeatureGrid, PageHero, SectionHeading, StepList } from "@/components/public/PublicSections";
 import Image from "next/image";
@@ -47,6 +49,7 @@ async function ServicesContent({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await connection();
   const params = await searchParams;
   const query = (typeof params.query === "string" ? params.query : typeof params.search === "string" ? params.search : "").trim().slice(0, 100);
   const location = (typeof params.location === "string" ? params.location : "").trim().slice(0, 100);
@@ -57,6 +60,7 @@ async function ServicesContent({
     redirect(`/jobs?q=${encodeURIComponent(query)}&location=${encodeURIComponent(location)}`);
 
   let categories: Array<{ id: string; name: string; slug: string }> = [];
+  let databaseUnavailable = false;
   let professionals: Array<{
     id: string;
     profession: string | null;
@@ -71,6 +75,7 @@ async function ServicesContent({
     availabilityStatus: string;
   }> = [];
   if (process.env.DATABASE_URL) {
+    try {
       categories = await prisma.serviceCategory.findMany({
         where: { isActive: true },
         orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -139,6 +144,11 @@ async function ServicesContent({
         reviewCount: profile.reviews.length,
         availabilityStatus: profile.availabilityStatus,
       }));
+    } catch (error) {
+      if (!isMissingDatabaseTableError(error)) throw error;
+      databaseUnavailable = true;
+      console.error("Service marketplace tables are missing; run the pending Prisma migrations.");
+    }
   }
 
   return (
@@ -194,6 +204,12 @@ async function ServicesContent({
             </button>
           </form>
         </div>
+
+        {databaseUnavailable && (
+          <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+            Service listings are temporarily unavailable while the database is being set up. Please try again later.
+          </p>
+        )}
 
         <section className="mt-7">
           <div className="flex flex-wrap items-end justify-between gap-2">

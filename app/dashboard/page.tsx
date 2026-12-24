@@ -4,11 +4,16 @@ import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { prisma } from "@/lib/db/prisma";
 import type { RoleName } from "@prisma/client";
 import Link from "next/link";
+import { getDashboardPathForRoles } from "@/lib/auth/routes";
 
 export default async function UnifiedDashboardPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
   const roles = session.user.roles;
+  if (roles.length === 1) {
+    const roleDashboard = getDashboardPathForRoles(roles);
+    if (roleDashboard !== "/dashboard") redirect(roleDashboard);
+  }
   let activeRole: RoleName = roles.includes("CUSTOMER") ? "CUSTOMER" : (roles[0] ?? "CUSTOMER");
   let recentActivity: Array<{ id: string; action: string; entityType: string; createdAt: Date }> = [];
   if (process.env.DATABASE_URL) {

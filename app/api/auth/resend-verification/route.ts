@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { createOtp, hashToken } from "@/lib/auth/security";
-import { sendEmail, smtpIsConfigured } from "@/lib/auth/email";
+import { emailIsConfigured, sendEmail } from "@/lib/auth/email";
+import { getConfiguredEmailProvider } from "@/lib/auth/providers";
 
 export async function POST(request: NextRequest) {
   const json = await request.json().catch(() => null);
@@ -22,12 +23,11 @@ export async function POST(request: NextRequest) {
       { status: 429 },
     );
 
+  if (!emailIsConfigured())
+    return NextResponse.json({ success: false, message: "Email delivery is not configured" }, { status: 503 });
+
   const otp = createOtp();
-  await prisma.emailVerificationOtp.updateMany({
-    where: { userId: user.id, consumedAt: null },
-    data: { consumedAt: new Date() },
-  });
-  await prisma.emailVerificationOtp.create({
+  const challenge = await prisma.emailVerificationOtp.create({
     data: {
       userId: user.id,
       otpHash: hashToken(otp),
@@ -36,13 +36,28 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  if (!smtpIsConfigured())
-    return NextResponse.json({ success: false, message: "Email delivery is not configured" }, { status: 503 });
-  await sendEmail({
-    to: email,
-    subject: "New AllJobMitra verification code",
-    text: "Your new verification code expires in 5 minutes.",
-    html: `<p>Your AllJobMitra verification code is <strong>${otp}</strong>.</p>`,
+  try {
+    await sendEmail({
+      to: email,
+      subject: "New AllJobMitra verification code",
+      text: "Your new verification code expires in 5 minutes.",
+      html: `<p>Your AllJobMitra verification code is <strong>${otp}</strong>.</p>`,
+    });
+  } catch (error) {
+    await prisma.emailVerificationOtp.update({ where: { id: challenge.id }, data: { consumedAt: new Date() } });
+    console.error("Verification email resend failed", {
+      provider: getConfiguredEmailProvider(),
+      errorName: error instanceof Error ? error.name : "UnknownError",
+    });
+    return NextResponse.json(
+      { success: false, message: "The verification email could not be sent. Please try again later." },
+      { status: 502 },
+    );
+  }
+
+  await prisma.emailVerificationOtp.updateMany({
+    where: { userId: user.id, consumedAt: null, id: { not: challenge.id } },
+    data: { consumedAt: new Date() },
   });
   return NextResponse.json({ success: true, message: "If the account exists, a verification code has been sent" });
 }

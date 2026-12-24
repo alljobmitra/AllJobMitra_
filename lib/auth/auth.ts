@@ -1,4 +1,4 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
@@ -6,6 +6,65 @@ import { prisma } from "@/lib/db/prisma";
 import { loginSchema } from "@/lib/validations/auth";
 import { normalizeEmail, verifyPassword } from "./security";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
+import { getGoogleAuthCredentials } from "./providers";
+import { getAuthBaseUrl } from "./url";
+import { getDatabaseErrorCode, isDatabaseUnavailableError } from "@/lib/db/errors";
+
+async function ensureGoogleAccountReady(userId: string) {
+  await prisma.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+      select: {
+        email: true,
+        normalizedEmail: true,
+        emailVerified: true,
+        accountStatus: true,
+        roles: { select: { roleId: true } },
+      },
+    });
+    if (!user) return;
+
+    if (user.email && !user.normalizedEmail) {
+      await tx.user.update({
+        where: { id: userId },
+        data: { normalizedEmail: normalizeEmail(user.email) },
+      });
+    }
+
+    if (user.accountStatus === "PENDING_VERIFICATION" && user.emailVerified) {
+      await tx.user.update({ where: { id: userId }, data: { accountStatus: "ACTIVE" } });
+    }
+
+    if (user.roles.length === 0) {
+      const customerRole = await tx.role.upsert({
+        where: { name: "CUSTOMER" },
+        update: {},
+        create: { name: "CUSTOMER", description: "CUSTOMER marketplace role" },
+      });
+      await tx.userRole.upsert({
+        where: { userId_roleId: { userId, roleId: customerRole.id } },
+        update: {},
+        create: { userId, roleId: customerRole.id },
+      });
+      await tx.customerProfile.upsert({
+        where: { userId },
+        update: {},
+        create: { userId },
+      });
+    }
+  });
+}
+
+const googleCredentials = getGoogleAuthCredentials();
+const authBaseUrl = getAuthBaseUrl();
+if (authBaseUrl) process.env.AUTH_URL = authBaseUrl;
+
+class CredentialSignInError extends CredentialsSignin {
+  constructor(code: "rate_limited" | "account_inactive" | "email_not_verified" | "database_unavailable") {
+    super();
+    this.code = code;
+  }
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
@@ -23,35 +82,50 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!parsed.success) return null;
         const email = normalizeEmail(parsed.data.email);
         const limit = consumeRateLimit(`login:${email}`, 10, 15 * 60 * 1000);
-        if (!limit.allowed) throw new Error("RATE_LIMITED");
-        const user = await prisma.user.findUnique({
-          where: { normalizedEmail: email },
-          include: { roles: { include: { role: true } } },
-        });
-        if (!user || !user.passwordHash) return null;
-        if (!(await verifyPassword(parsed.data.password, user.passwordHash))) return null;
-        if (["SUSPENDED", "BLOCKED", "RESTRICTED", "DEACTIVATED", "DELETED"].includes(user.accountStatus)) throw new Error("ACCOUNT_INACTIVE");
-        if (user.accountStatus === "PENDING_VERIFICATION" || !user.emailVerified) throw new Error("EMAIL_NOT_VERIFIED");
+        if (!limit.allowed) throw new CredentialSignInError("rate_limited");
+        try {
+          const user = await prisma.user.findUnique({
+            where: { normalizedEmail: email },
+            include: { roles: { include: { role: true } } },
+          });
+          if (!user || !user.passwordHash) return null;
+          if (!(await verifyPassword(parsed.data.password, user.passwordHash))) return null;
+          if (["SUSPENDED", "BLOCKED", "RESTRICTED", "DEACTIVATED", "DELETED"].includes(user.accountStatus)) {
+            throw new CredentialSignInError("account_inactive");
+          }
+          if (user.accountStatus === "PENDING_VERIFICATION" || !user.emailVerified) {
+            throw new CredentialSignInError("email_not_verified");
+          }
 
-        await prisma.$transaction([
-          prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } }),
-          prisma.loginAttempt.create({ data: { userId: user.id, email, successful: true } }),
-          prisma.securityAuditEvent.create({ data: { userId: user.id, action: "LOGIN" } }),
-        ]);
+          await prisma.$transaction([
+            prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } }),
+            prisma.loginAttempt.create({ data: { userId: user.id, email, successful: true } }),
+            prisma.securityAuditEvent.create({ data: { userId: user.id, action: "LOGIN" } }),
+          ]);
 
-        return { id: user.id, name: user.name, email: user.email, image: user.image };
+          return { id: user.id, name: user.name, email: user.email, image: user.image };
+        } catch (error) {
+          if (!isDatabaseUnavailableError(error)) throw error;
+          console.error("Credential sign-in database unavailable", {
+            errorName: error instanceof Error ? error.name : "UnknownError",
+            errorCode: getDatabaseErrorCode(error),
+          });
+          throw new CredentialSignInError("database_unavailable");
+        }
       },
     }),
-    ...(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET
-      ? [Google({ clientId: process.env.AUTH_GOOGLE_ID, clientSecret: process.env.AUTH_GOOGLE_SECRET })]
-      : []),
+    ...(googleCredentials ? [Google(googleCredentials)] : []),
   ],
   callbacks: {
-    async signIn({ user }) {
+    async signIn({ user, account: providerAccount }) {
       if (!user.id) return true;
       const account = await prisma.user.findUnique({ where: { id: user.id }, select: { accountStatus: true } });
       if (!account) return true;
-      return !["SUSPENDED", "BLOCKED", "RESTRICTED", "DEACTIVATED", "DELETED"].includes(account.accountStatus);
+      if (["SUSPENDED", "BLOCKED", "RESTRICTED", "DEACTIVATED", "DELETED"].includes(account.accountStatus)) {
+        return false;
+      }
+      if (providerAccount?.provider === "google") await ensureGoogleAccountReady(user.id);
+      return true;
     },
     async jwt({ token, user }) {
       if (user) token.id = user.id;
@@ -84,6 +158,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.accountStatus = token.accountStatus as never;
       }
       return session;
+    },
+  },
+  events: {
+    async createUser({ user }) {
+      if (user.id) await ensureGoogleAccountReady(user.id);
     },
   },
 });

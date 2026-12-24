@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import Image from "next/image";
 import { BriefcaseBusiness, MapPin, Search } from "lucide-react";
 import { prisma } from "@/lib/db/prisma";
+import { isMissingDatabaseTableError } from "@/lib/db/errors";
 import { ConversionBanner, FAQSection, FeatureGrid, PageHero, SectionHeading, StepList } from "@/components/public/PublicSections";
 import { getSafeImageSource } from "@/config/image-assets";
 import { SelectField, TextInput } from "@/components/ui/FormControls";
@@ -56,6 +58,7 @@ async function JobsContent({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await connection();
   const params = await searchParams;
   const getParam = (key: string) => {
     const value = params[key];
@@ -72,6 +75,7 @@ async function JobsContent({
   const experience = /^\d{1,2}$/.test(experienceRaw) ? Number(experienceRaw) : undefined;
 
   let categories: Array<{ id: string; name: string; slug: string }> = [];
+  let databaseUnavailable = false;
   let jobs: Array<{
     id: string;
     title: string;
@@ -90,48 +94,54 @@ async function JobsContent({
   }> = [];
 
   if (process.env.DATABASE_URL) {
-    categories = await prisma.jobCategory.findMany({
-      where: { isActive: true },
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-      select: { id: true, name: true, slug: true },
-    });
-    jobs = await prisma.job.findMany({
-      where: {
-        status: "PUBLISHED",
-        ...(category ? { category: { is: { slug: category } } } : {}),
-        ...(employmentType ? { employmentType } : {}),
-        ...(minSalary !== undefined ? { salaryMin: { gte: minSalary } } : {}),
-        AND: [
-          ...(query
-            ? [{
-                OR: [
-                  { title: { contains: query, mode: "insensitive" as const } },
-                  { description: { contains: query, mode: "insensitive" as const } },
-                  { skills: { hasSome: [query] } },
-                ],
-              }]
-            : []),
-          ...(location
-            ? [{
-                OR: [
-                  { city: { contains: location, mode: "insensitive" as const } },
-                  { location: { contains: location, mode: "insensitive" as const } },
-                ],
-              }]
-            : []),
-          ...(experience !== undefined
-            ? [{
-                experienceMin: { lte: experience },
-                OR: [{ experienceMax: null }, { experienceMax: { gte: experience } }],
-              }]
-            : []),
-          { OR: [{ applicationDeadline: null }, { applicationDeadline: { gt: new Date() } }] },
-        ],
-      },
-      include: { company: { select: { name: true, logoUrl: true, verificationStatus: true } } },
-      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-      take: 30,
-    });
+    try {
+      categories = await prisma.jobCategory.findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        select: { id: true, name: true, slug: true },
+      });
+      jobs = await prisma.job.findMany({
+        where: {
+          status: "PUBLISHED",
+          ...(category ? { category: { is: { slug: category } } } : {}),
+          ...(employmentType ? { employmentType } : {}),
+          ...(minSalary !== undefined ? { salaryMin: { gte: minSalary } } : {}),
+          AND: [
+            ...(query
+              ? [{
+                  OR: [
+                    { title: { contains: query, mode: "insensitive" as const } },
+                    { description: { contains: query, mode: "insensitive" as const } },
+                    { skills: { hasSome: [query] } },
+                  ],
+                }]
+              : []),
+            ...(location
+              ? [{
+                  OR: [
+                    { city: { contains: location, mode: "insensitive" as const } },
+                    { location: { contains: location, mode: "insensitive" as const } },
+                  ],
+                }]
+              : []),
+            ...(experience !== undefined
+              ? [{
+                  experienceMin: { lte: experience },
+                  OR: [{ experienceMax: null }, { experienceMax: { gte: experience } }],
+                }]
+              : []),
+            { OR: [{ applicationDeadline: null }, { applicationDeadline: { gt: new Date() } }] },
+          ],
+        },
+        include: { company: { select: { name: true, logoUrl: true, verificationStatus: true } } },
+        orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+        take: 30,
+      });
+    } catch (error) {
+      if (!isMissingDatabaseTableError(error)) throw error;
+      databaseUnavailable = true;
+      console.error("Job marketplace tables are missing; run the pending Prisma migrations.");
+    }
   }
 
   return (
@@ -209,6 +219,12 @@ async function JobsContent({
             <button type="submit" className="min-h-12 rounded-xl bg-[var(--primary)] px-5 text-sm font-black text-white transition hover:bg-[var(--primary-dark)] sm:col-span-2 xl:col-span-2">Search vacancies</button>
           </form>
         </section>
+
+        {databaseUnavailable && (
+          <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+            Job listings are temporarily unavailable while the database is being set up. Please try again later.
+          </p>
+        )}
 
         <section className="mt-9">
           <SectionHeading eyebrow="Explore careers" title="Browse opportunities by industry" description="Category filters use the active job categories configured for the marketplace." />
